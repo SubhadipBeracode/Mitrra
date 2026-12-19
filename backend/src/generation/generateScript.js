@@ -50,65 +50,24 @@ const generateWithDeepSeek = async (prompt) => {
   return response.data?.choices?.[0]?.message?.content?.trim();
 };
 
-// Last resort, NO key needed: Pollinations anonymous text API.
-// Anonymous tier = 1 reply per ~45s per IP; on 402 we wait as instructed and retry.
-const generateWithPollinations = async (prompt) => {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const response = await axios.post(
-      'https://text.pollinations.ai/',
-      {
-        model: 'openai-fast',
-        messages: [{ role: 'user', content: prompt }],
-      },
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 90000,
-        validateStatus: () => true,
-      }
-    );
-
-    const status = response.status;
-    const text = typeof response.data === 'string' ? response.data : JSON.stringify(response.data || '');
-
-    if (status >= 200 && status < 300 && text.trim()) {
-      return text.trim();
-    }
-
-    if (status === 402) {
-      const waitSeconds = Number(text.match(/wait (\d+) seconds/i)?.[1] || 45);
-      console.error(`Pollinations rate-limited, waiting ${waitSeconds}s and retrying...`);
-      await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000 + 2000));
-      continue;
-    }
-
-    throw new Error(`Pollinations ${status}: ${text.slice(0, 200)}`);
-  }
-  throw new Error('Pollinations rate limit: too many requests, try again in a minute');
-};
-
 export const generatePodcastScript = async (articles) => {
   if (!articles || articles.length === 0) {
     return { success: false, error: 'No articles provided' };
   }
 
-  const prompt = buildPrompt(articles);
-  let lastError = null;
-
-  const providers = [];
-  if (process.env.DEEPSEEK_API_KEY) providers.push(['DeepSeek', generateWithDeepSeek]);
-  providers.push(['Pollinations (free, no key)', generateWithPollinations]);
-
-  for (const [name, generate] of providers) {
-    try {
-      const script = await generate(prompt);
-      if (script) return { success: true, script };
-      lastError = `${name} returned an empty script`;
-    } catch (error) {
-      lastError = error.response?.data?.error?.message || error.message;
-      console.error(`${name} script generation failed, trying next:`, lastError);
-    }
+  if (!process.env.DEEPSEEK_API_KEY) {
+    return { success: false, error: 'DEEPSEEK_API_KEY is not set in .env' };
   }
 
-  console.error('Script generation failed (all providers):', lastError);
-  return { success: false, error: lastError || 'Script generation failed on all providers' };
+  try {
+    const script = await generateWithDeepSeek(buildPrompt(articles));
+    if (!script) {
+      return { success: false, error: 'DeepSeek returned an empty script' };
+    }
+    return { success: true, script };
+  } catch (error) {
+    const detail = error.response?.data?.error?.message || error.message;
+    console.error('Script generation failed:', detail);
+    return { success: false, error: detail };
+  }
 };

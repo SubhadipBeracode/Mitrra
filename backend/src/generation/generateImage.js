@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { InferenceClient } from '@huggingface/inference';
 import fs from 'fs';
 import path from 'path';
@@ -20,26 +19,6 @@ const generateWithHuggingFace = async (prompt) => {
   return Buffer.from(arrayBuffer);
 };
 
-// Fallback: Pollinations legacy endpoint — no API key needed, but throttled
-// and best-effort (may return 402/429 under load). Cover art is optional in
-// the pipeline, so a failed fallback just means an episode without art.
-const generateWithPollinations = async (prompt) => {
-  const seed = Math.floor(Math.random() * 100000);
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&seed=${seed}&nologo=true`;
-  const response = await axios.get(url, {
-    responseType: 'arraybuffer',
-    timeout: 45000,
-    headers: { Accept: 'image/jpeg,image/png' },
-  });
-  const buffer = Buffer.from(response.data);
-  const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8;
-  const isPng = buffer[0] === 0x89 && buffer[1] === 0x50;
-  if ((!isJpeg && !isPng) || buffer.length < 10000) {
-    throw new Error('Pollinations did not return a valid image');
-  }
-  return buffer;
-};
-
 export const generateEpisodeImage = async (transcript, outputFileName) => {
   const prompt = buildImagePrompt(transcript);
 
@@ -47,14 +26,11 @@ export const generateEpisodeImage = async (transcript, outputFileName) => {
     let imageBuffer = null;
 
     if (process.env.HUGGINGFACE_API_KEY) {
-      try {
-        imageBuffer = await generateWithHuggingFace(prompt);
-      } catch (error) {
-        console.error('Hugging Face image failed, falling back to Pollinations:', error.message);
-      }
+      imageBuffer = await generateWithHuggingFace(prompt);
     }
+
     if (!imageBuffer) {
-      imageBuffer = await generateWithPollinations(prompt);
+      throw new Error('No image generated (HUGGINGFACE_API_KEY missing)');
     }
 
     const uploadsDir = path.join(process.cwd(), 'uploads', 'images');
