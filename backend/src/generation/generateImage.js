@@ -9,7 +9,34 @@ const buildImagePrompt = (transcript) => {
   return `A beautiful, abstract podcast cover art representing this topic: "${excerpt}". Modern minimalist design, vibrant gradient colors, no text, no words, no letters, artistic and premium aesthetic, suitable for a podcast app album cover.`;
 };
 
-// Primary: Hugging Face (existing behaviour).
+// Primary: OpenAI image generation (ChatGPT API).
+// gpt-image-1 returns b64_json; dall-e-3 returns a url (model via OPENAI_IMAGE_MODEL).
+const generateWithOpenAIImage = async (prompt) => {
+  const model = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
+  const body = { model, prompt, size: '1024x1024' };
+  if (model.startsWith('gpt-image')) body.quality = 'low'; // cheapest/fastest; dall-e-3 rejects this value
+  const response = await axios.post(
+    'https://api.openai.com/v1/images/generations',
+    body,
+    {
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      timeout: 90000,
+    }
+  );
+
+  const item = response.data?.data?.[0];
+  if (item?.b64_json) return Buffer.from(item.b64_json, 'base64');
+  if (item?.url) {
+    const img = await axios.get(item.url, { responseType: 'arraybuffer', timeout: 60000 });
+    return Buffer.from(img.data);
+  }
+  throw new Error('OpenAI image generation returned no image');
+};
+
+// Fallback: Hugging Face.
 const generateWithHuggingFace = async (prompt) => {
   const client = new InferenceClient(process.env.HUGGINGFACE_API_KEY);
   const imageBlob = await client.textToImage({
@@ -46,7 +73,16 @@ export const generateEpisodeImage = async (transcript, outputFileName) => {
   try {
     let imageBuffer = null;
 
-    if (process.env.HUGGINGFACE_API_KEY) {
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        imageBuffer = await generateWithOpenAIImage(prompt);
+      } catch (error) {
+        const detail = error.response?.data?.error?.message || error.message;
+        console.error('OpenAI image failed, falling back:', detail);
+      }
+    }
+
+    if (!imageBuffer && process.env.HUGGINGFACE_API_KEY) {
       try {
         imageBuffer = await generateWithHuggingFace(prompt);
       } catch (error) {

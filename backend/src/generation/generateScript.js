@@ -1,5 +1,4 @@
 import axios from 'axios';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const buildPrompt = (articles) => {
   const articlesText = articles
@@ -28,21 +27,20 @@ ${articlesText}
 `;
 };
 
-// Primary: Groq free tier (no card, ~1,000 requests/day, OpenAI-compatible REST).
-// Get a key at https://console.groq.com -> API Keys. Model is env-overridable
-// because free-tier model names rotate: GROQ_MODEL in .env.
-const generateWithGroq = async (prompt) => {
+// OpenAI (ChatGPT API) — fast + good quality for scripts.
+// Key: platform.openai.com -> API keys. Model overridable via OPENAI_SCRIPT_MODEL.
+const generateWithOpenAI = async (prompt) => {
   const response = await axios.post(
-    'https://api.groq.com/openai/v1/chat/completions',
+    'https://api.openai.com/v1/chat/completions',
     {
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      model: process.env.OPENAI_SCRIPT_MODEL || 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
       max_tokens: 700,
     },
     {
       headers: {
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       timeout: 30000,
@@ -51,36 +49,25 @@ const generateWithGroq = async (prompt) => {
   return response.data?.choices?.[0]?.message?.content?.trim();
 };
 
-// Fallback: Gemini free tier (existing behaviour, kept as safety net).
-const generateWithGemini = async (prompt) => {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.6-flash' });
-  const result = await model.generateContent(prompt);
-  return result.response.text();
-};
-
 export const generatePodcastScript = async (articles) => {
   try {
     if (!articles || articles.length === 0) {
       return { success: false, error: 'No articles provided' };
     }
 
-    const prompt = buildPrompt(articles);
-
-    if (process.env.GROQ_API_KEY) {
-      try {
-        const script = await generateWithGroq(prompt);
-        if (script) return { success: true, script };
-        console.error('Groq returned an empty script, falling back to Gemini');
-      } catch (error) {
-        console.error('Groq script generation failed, falling back to Gemini:', error.response?.data?.error?.message || error.message);
-      }
+    if (!process.env.OPENAI_API_KEY) {
+      return { success: false, error: 'OPENAI_API_KEY is not set in .env' };
     }
 
-    const script = await generateWithGemini(prompt);
+    const script = await generateWithOpenAI(buildPrompt(articles));
+    if (!script) {
+      return { success: false, error: 'OpenAI returned an empty script' };
+    }
+
     return { success: true, script };
   } catch (error) {
-    console.error('Script generation failed:', error.message);
-    return { success: false, error: error.message };
+    const detail = error.response?.data?.error?.message || error.message;
+    console.error('Script generation failed:', detail);
+    return { success: false, error: detail };
   }
 };
