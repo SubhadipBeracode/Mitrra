@@ -13,21 +13,40 @@ import getMP3Duration from 'get-mp3-duration';
 const generateWithGoogleTTS = async (scriptText) => {
   const voice = process.env.GOOGLE_TTS_VOICE || 'en-US-Neural2-C';
   const languageCode = voice.split('-').slice(0, 2).join('-');
-  const response = await axios.post(
-    'https://texttospeech.googleapis.com/v1/text:synthesize',
-    {
-      input: { text: scriptText },
-      voice: { languageCode, name: voice },
-      audioConfig: { audioEncoding: 'MP3' },
-    },
-    {
-      params: { key: process.env.GOOGLE_TTS_API_KEY },
-      headers: { 'Content-Type': 'application/json' },
-      timeout: 60000,
+
+  // Google occasionally returns 503 UNAVAILABLE under load — that's
+  // transient, so retry with backoff on 429/5xx instead of failing instantly.
+  const RETRY_DELAYS_MS = [1500, 4000];
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      const response = await axios.post(
+        'https://texttospeech.googleapis.com/v1/text:synthesize',
+        {
+          input: { text: scriptText },
+          voice: { languageCode, name: voice },
+          audioConfig: { audioEncoding: 'MP3' },
+        },
+        {
+          params: { key: process.env.GOOGLE_TTS_API_KEY },
+          headers: { 'Content-Type': 'application/json' },
+          timeout: 60000,
+        }
+      );
+      if (!response.data?.audioContent) throw new Error('Google TTS returned no audio');
+      return Buffer.from(response.data.audioContent, 'base64');
+    } catch (error) {
+      lastError = error;
+      const status = error.response?.status;
+      const retryable = !status || [429, 500, 502, 503, 504].includes(status);
+      if (!retryable || attempt === RETRY_DELAYS_MS.length) throw error;
+      console.error(`Google TTS ${status} (attempt ${attempt + 1}), retrying...`);
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
     }
-  );
-  if (!response.data?.audioContent) throw new Error('Google TTS returned no audio');
-  return Buffer.from(response.data.audioContent, 'base64');
+  }
+
+  throw lastError;
 };
 
 export const generateAudioFromScript = async (scriptText, outputFileName) => {
