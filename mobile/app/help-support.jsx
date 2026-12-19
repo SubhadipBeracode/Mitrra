@@ -39,11 +39,18 @@ export default function HelpSupport() {
     Linking.openURL('mailto:wbjeemain@gmail.com?subject=App Support Request');
   };
 
+  // Step back to wherever the user came from (normally Settings).
+  // Only fall back to Settings when there is nothing to go back to (deep link).
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/settings');
+  };
+
   return (
     <ScreenGradientBackground>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => router.replace('/(tabs)/settings')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity style={styles.backButton} onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back">
             <ChevronLeft color={colors.text} size={28} />
           </TouchableOpacity>
           <Text style={styles.topBarTitle}>Help & Support</Text>
@@ -101,6 +108,7 @@ const createStyles = (colors) =>
       justifyContent: 'space-between',
       marginBottom: 20,
     },
+    backButton: { width: 44, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
     topBarTitle: {
       color: colors.text,
       fontSize: 17,

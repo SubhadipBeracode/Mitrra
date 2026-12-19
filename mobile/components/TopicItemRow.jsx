@@ -11,11 +11,12 @@ const platformIcons = {
   Website: Globe,
 };
 
-export default function TopicItemRow({ item, onDelete, onGenerate, isGenerating }) {
+export default function TopicItemRow({ item, onDelete, onGenerate, isGenerating, disableGenerate }) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
 
   const Icon = item.type === 'RSS' ? Rss : (platformIcons[item.platform] || Globe);
+  const generateDisabled = isGenerating || disableGenerate;
 
   return (
     <View style={styles.row}>
@@ -29,19 +30,30 @@ export default function TopicItemRow({ item, onDelete, onGenerate, isGenerating 
 
       <View style={styles.actions}>
         <TouchableOpacity
+          style={[styles.generateButton, generateDisabled && styles.generateButtonDisabled]}
           onPress={onGenerate}
-          disabled={isGenerating}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          disabled={generateDisabled}
+          accessibilityRole="button"
+          accessibilityLabel={`Generate episode from ${item.url}`}
+          accessibilityHint="Creates a short podcast episode using only this source"
+          accessibilityState={{ disabled: generateDisabled, busy: isGenerating }}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           {isGenerating ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Sparkles color={colors.primary} size={18} />
+            <Sparkles color={colors.primary} size={19} />
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={onDelete} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Trash2 color={colors.danger} size={18} />
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={onDelete}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove source ${item.url}`}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Trash2 color={colors.dangerText} size={18} />
         </TouchableOpacity>
       </View>
     </View>
@@ -55,16 +67,20 @@ const createStyles = (colors) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.surface,
-      borderRadius: 10,
-      padding: 14,
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingLeft: 14,
+      paddingRight: 6,
       marginVertical: 5,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
     },
     left: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       flex: 1,
-      marginRight: 10,
+      marginRight: 8,
     },
     textGroup: {
       flex: 1,
@@ -82,6 +98,20 @@ const createStyles = (colors) =>
     actions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 16,
+      gap: 4,
+    },
+    // Icon only — no box/border. The 44px touch area is invisible, only the icon shows.
+    generateButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    generateButtonDisabled: { opacity: 0.45 },
+    iconButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
   });

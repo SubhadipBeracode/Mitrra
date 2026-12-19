@@ -9,15 +9,20 @@ export default function Privacy() {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/about');
+  };
+
   return (
     <ScreenGradientBackground>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity style={styles.backButton} onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back">
             <ChevronLeft color={colors.text} size={28} />
           </TouchableOpacity>
           <Text style={styles.topBarTitle}>Privacy Policy</Text>
-          <View style={{ width: 28 }} />
+          <View style={{ width: 44 }} />
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -51,6 +56,7 @@ const createStyles = (colors) =>
       justifyContent: 'space-between',
       marginBottom: 20,
     },
+    backButton: { width: 44, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
     topBarTitle: {
       color: colors.text,
       fontSize: 17,

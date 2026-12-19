@@ -37,3 +37,10 @@ export async function generateEpisodeFromTopic(topicId) {
 export async function generateEpisodeFromItem(topicId, itemId) {
   return authenticatedFetch(`/topics/${topicId}/items/${itemId}/generate-episode`, { method: 'POST' });
 }
+
+export async function generateEpisodeFromUrl(url) {
+  return authenticatedFetch('/topics/generate-from-url', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}

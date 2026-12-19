@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, Mail, Lock } from 'lucide-react-native';
+import { User, Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { useAuthStore } from '../../store/useAuthStore';
 import FadeInView from '../../components/FadeInView';
@@ -30,12 +30,23 @@ export default function Signup() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+
+  const clearError = () => { if (errorMsg) setErrorMsg(''); };
+  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && password.length > 0 && !loading;
 
   const handleSignup = async () => {
+    if (!canSubmit) return;
     setErrorMsg('');
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setErrorMsg('Please fill in all fields');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg('Please enter a valid email address');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters');
       return;
     }
 
@@ -43,7 +54,7 @@ export default function Signup() {
     if (success) {
       router.replace('/(tabs)');
     } else {
-      setErrorMsg(useAuthStore.getState().error || 'Signup failed');
+      setErrorMsg(useAuthStore.getState().error || 'Sign up failed. Please try again.');
     }
   };
 
@@ -76,7 +87,9 @@ export default function Signup() {
               <Text style={styles.title}>Create Account</Text>
               <Text style={styles.subtitle}>Start getting your personalized daily digest</Text>
 
-              {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+              {errorMsg ? (
+                <Text accessibilityRole="alert" style={styles.errorText}>{errorMsg}</Text>
+              ) : null}
 
               <View style={styles.inputWrapper}>
                 <User color={colors.textMuted} size={18} />
@@ -85,43 +98,79 @@ export default function Signup() {
                   placeholder="Full name"
                   placeholderTextColor={colors.textMuted}
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={(t) => { setName(t); clearError(); }}
+                  autoComplete="name"
+                  textContentType="name"
+                  returnKeyType="next"
+                  onSubmitEditing={() => emailRef.current?.focus()}
+                  blurOnSubmit={false}
+                  accessibilityLabel="Full name"
                 />
               </View>
 
               <View style={styles.inputWrapper}>
                 <Mail color={colors.textMuted} size={18} />
                 <TextInput
+                  ref={emailRef}
                   style={styles.input}
                   placeholder="Email"
                   placeholderTextColor={colors.textMuted}
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(t) => { setEmail(t); clearError(); }}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  blurOnSubmit={false}
+                  accessibilityLabel="Email"
                 />
               </View>
 
               <View style={styles.inputWrapper}>
                 <Lock color={colors.textMuted} size={18} />
                 <TextInput
+                  ref={passwordRef}
                   style={styles.input}
-                  placeholder="Password"
+                  placeholder="Password (at least 6 characters)"
                   placeholderTextColor={colors.textMuted}
                   value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
+                  onChangeText={(t) => { setPassword(t); clearError(); }}
+                  secureTextEntry={!showPassword}
+                  autoComplete="password"
+                  textContentType="newPassword"
+                  returnKeyType="done"
+                  onSubmitEditing={handleSignup}
+                  accessibilityLabel="Password"
                 />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  {showPassword ? (
+                    <EyeOff color={colors.textMuted} size={20} />
+                  ) : (
+                    <Eye color={colors.textMuted} size={20} />
+                  )}
+                </TouchableOpacity>
               </View>
 
               <TouchableOpacity
-                style={styles.primaryButton}
+                style={[styles.primaryButton, !canSubmit && styles.primaryButtonDisabled]}
                 onPress={handleSignup}
-                disabled={loading}
+                disabled={!canSubmit}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Sign up"
+                accessibilityState={{ disabled: !canSubmit, busy: loading }}
               >
                 {loading ? (
-                  <ActivityIndicator color={colors.background} />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.primaryButtonText}>Sign Up</Text>
                 )}
@@ -205,9 +254,17 @@ const createStyles = (colors) =>
       marginTop: 8,
     },
     primaryButtonText: {
-      color: colors.background,
+      color: colors.onPrimary,
       fontSize: 16,
       fontWeight: '700',
+    },
+    primaryButtonDisabled: { opacity: 0.45 },
+    eyeButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: -8,
     },
     footerLink: {
       marginTop: 24,

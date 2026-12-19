@@ -1,5 +1,5 @@
-import { forwardRef, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { forwardRef, useState, useCallback, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, BackHandler } from 'react-native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useAppTheme } from '../theme/useAppTheme';
 import TimePicker from './TimePicker';
@@ -18,6 +18,18 @@ const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
   };
 
   const [time, setTime] = useState(parseInitial());
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Hardware back closes the sheet first and stays on Settings;
+  // only a second back (sheet closed) navigates away.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      ref.current?.close();
+      return true;
+    });
+    return () => sub.remove();
+  }, [isOpen, ref]);
 
   const handleSave = useCallback(() => {
     let hour24 = time.hour % 12;
@@ -32,6 +44,7 @@ const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
       ref={ref}
       index={-1}
       snapPoints={['45%']}
+      onChange={(index) => setIsOpen(index >= 0)}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor: colors.surface }}
       handleIndicatorStyle={{ backgroundColor: colors.textMuted }}

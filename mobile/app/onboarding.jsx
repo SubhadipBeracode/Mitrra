@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -21,6 +21,8 @@ export default function Onboarding() {
   const [selectedTopics, setSelectedTopics] = useState([]);
   const [customTopic, setCustomTopic] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const finishingRef = useRef(false);
 
   const toggleTopic = (topic) => {
     setSelectedTopics((prev) =>
@@ -38,17 +40,24 @@ export default function Onboarding() {
   };
 
   const finishOnboarding = async () => {
-    for (const topic of selectedTopics) {
-      await addNewSource({ name: topic, type: 'Topic' });
+    if (finishingRef.current || selectedTopics.length === 0) return;
+    finishingRef.current = true;
+    setFinishing(true);
+    try {
+      for (const topic of selectedTopics) {
+        await addNewSource({ name: topic, type: 'Topic' });
+      }
+    } finally {
+      completeOnboarding();
+      router.replace('/(tabs)');
     }
+  };
+
+  const handleSkip = () => {
+    if (finishingRef.current) return;
     completeOnboarding();
     router.replace('/(tabs)');
   };
-
-  // const handleSkip = () => {
-  //   completeOnboarding();
-  //   router.replace('/(tabs)');
-  // };
 
   return (
     <ScreenGradientBackground>
@@ -106,19 +115,35 @@ export default function Onboarding() {
         </ScrollView>
 
         <View style={styles.footer}>
+          {selectedTopics.length === 0 ? (
+            <Text style={styles.hintText}>Pick at least one topic to continue — or skip for now.</Text>
+          ) : null}
           <TouchableOpacity
-            style={[styles.continueButton, selectedTopics.length === 0 && styles.continueButtonDisabled]}
+            style={[styles.continueButton, (selectedTopics.length === 0 || finishing) && styles.continueButtonDisabled]}
             onPress={finishOnboarding}
-            disabled={selectedTopics.length === 0}
+            disabled={selectedTopics.length === 0 || finishing}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+            accessibilityState={{ disabled: selectedTopics.length === 0 || finishing, busy: finishing }}
           >
-            <Text style={styles.continueButtonText}>
-              Continue {selectedTopics.length > 0 ? `(${selectedTopics.length})` : ''}
-            </Text>
+            {finishing ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <Text style={styles.continueButtonText}>
+                Continue {selectedTopics.length > 0 ? `(${selectedTopics.length})` : ''}
+              </Text>
+            )}
           </TouchableOpacity>
 
-          {/* <TouchableOpacity onPress={handleSkip}>
+          <TouchableOpacity
+            onPress={handleSkip}
+            disabled={finishing}
+            style={styles.skipButton}
+            accessibilityRole="button"
+            accessibilityLabel="Skip for now"
+          >
             <Text style={styles.skipText}>Skip for now</Text>
-          </TouchableOpacity> */}
+          </TouchableOpacity>
         </View>
       </FadeInView>
     </ScreenGradientBackground>
@@ -214,9 +239,21 @@ const createStyles = (colors) =>
       opacity: 0.4,
     },
     continueButtonText: {
-      color: colors.background,
+      color: colors.onPrimary,
       fontSize: 16,
       fontWeight: '700',
+    },
+    hintText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      textAlign: 'center',
+      marginBottom: 10,
+    },
+    skipButton: {
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 24,
     },
     skipText: {
       color: colors.textMuted,

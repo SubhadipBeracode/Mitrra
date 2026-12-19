@@ -23,6 +23,8 @@ export const useTopicStore = create((set, get) => ({
     } catch (error) {
       console.error('Failed to fetch topics:', error.message);
       set({ loading: false });
+      // Rethrow so callers (Sources) can show their error/retry state instead of a silent empty list.
+      throw error;
     }
   },
 
@@ -40,8 +42,11 @@ export const useTopicStore = create((set, get) => ({
     try {
       await deleteTopic(id);
       set((state) => ({ topics: state.topics.filter((t) => t._id !== id) }));
+      return { success: true };
     } catch (error) {
       console.error('Failed to remove topic:', error.message);
+      // Sources checks result.success to restore the card + show an error.
+      return { success: false, error: error.message };
     }
   },
 
@@ -53,9 +58,12 @@ export const useTopicStore = create((set, get) => ({
         topicItems: { ...state.topicItems, [topicId]: items },
         itemsLoading: false,
       }));
+      return true;
     } catch (error) {
       console.error('Failed to fetch topic items:', error.message);
       set({ itemsLoading: false });
+      // Additive return (existing callers ignore it) so the topic screen can offer Retry.
+      return false;
     }
   },
 

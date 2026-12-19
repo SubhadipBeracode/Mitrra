@@ -1,1 +1,1 @@
-export const API_BASE_URL = 'https://mitrra-production.up.railway.app/api';
+export const API_BASE_URL = 'https://mitrra.onrender.com/api';

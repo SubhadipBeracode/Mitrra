@@ -12,6 +12,11 @@ export default function About() {
 
   const appVersion = Constants.expoConfig?.version || '1.0.0';
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/settings');
+  };
+
   const handleRateApp = () => {
     Linking.openURL('https://play.google.com/store/apps/details?id=com.yourname.aidailydigest');
   };
@@ -20,11 +25,11 @@ export default function About() {
     <ScreenGradientBackground>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity style={styles.backButton} onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back">
             <ChevronLeft color={colors.text} size={28} />
           </TouchableOpacity>
           <Text style={styles.topBarTitle}>About</Text>
-          <View style={{ width: 28 }} />
+          <View style={{ width: 44 }} />
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -81,6 +86,7 @@ const createStyles = (colors) =>
       justifyContent: 'space-between',
       marginBottom: 24,
     },
+    backButton: { width: 44, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
     topBarTitle: {
       color: colors.text,
       fontSize: 17,

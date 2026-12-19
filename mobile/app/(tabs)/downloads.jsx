@@ -47,41 +47,55 @@ export default function Downloads() {
     <ScreenGradientBackground>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <Text style={styles.topBarTitle}>Downloads</Text>
+          <Text accessibilityRole="header" style={styles.topBarTitle}>Downloads</Text>
           <View style={{ width: 28 }} />
         </View>
+        {downloadsList.length > 0 ? (
+          <Text style={styles.countText}>
+            {downloadsList.length} {downloadsList.length === 1 ? 'episode' : 'episodes'} saved · available offline
+          </Text>
+        ) : null}
 
         <FlatList
           data={downloadsList}
           keyExtractor={(item) => item.episodeId}
           contentContainerStyle={downloadsList.length === 0 ? { flex: 1 } : { paddingBottom: 20 }}
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.item}
-              onPress={() => handleOpenPlayer(item)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
+            // Card, Play and Delete are siblings, not nested touchables, so taps
+            // land on the button pressed instead of opening the player by accident.
+            <View style={styles.item}>
+              <TouchableOpacity
+                style={styles.itemInfo}
+                onPress={() => handleOpenPlayer(item)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${item.title}`}
+              >
+                <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
                 <Text style={styles.itemMeta}>Downloaded · Available offline</Text>
-              </View>
+              </TouchableOpacity>
 
               <View style={styles.itemActions}>
                 <TouchableOpacity
                   style={styles.playButton}
                   onPress={() => handlePlayDirectly(item)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Play ${item.title}`}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Play color={colors.background} size={16} fill={colors.background} />
+                  <Play color={colors.onPrimary} size={18} fill={colors.onPrimary} />
                 </TouchableOpacity>
                 <TouchableOpacity
+                  style={styles.iconButton}
                   onPress={() => setItemToDelete(item)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove download ${item.title}`}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Trash2 color={colors.danger} size={20} />
+                  <Trash2 color={colors.dangerText} size={20} />
                 </TouchableOpacity>
               </View>
-            </TouchableOpacity>
+            </View>
           )}
           ListEmptyComponent={
             <EmptyState
@@ -89,7 +103,7 @@ export default function Downloads() {
               title="No downloads yet"
               subtitle="Download episodes from Home to listen offline"
               buttonText="Go to Home"
-              onButtonPress={() => router.push('/(tabs)')}
+              onButtonPress={() => router.navigate('/(tabs)')}
             />
           }
         />
@@ -127,14 +141,30 @@ const createStyles = (colors) =>
       fontWeight: '800',
       textAlign: 'center',
     },
+    countText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      marginBottom: 12,
+    },
     item: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.surface,
       borderRadius: 12,
-      padding: 16,
+      paddingVertical: 8,
+      paddingLeft: 16,
+      paddingRight: 8,
       marginVertical: 6,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      minHeight: 68,
+    },
+    iconButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     itemInfo: {
       flex: 1,
@@ -153,12 +183,12 @@ const createStyles = (colors) =>
     itemActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
+      gap: 2,
     },
     playButton: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       backgroundColor: colors.primary,
       justifyContent: 'center',
       alignItems: 'center',

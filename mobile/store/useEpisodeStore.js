@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getEpisodes, updateEpisodeFeedback, deleteEpisode } from '../api/episodes';
-import { generateEpisodeFromTopic, generateEpisodeFromItem } from '../api/topics';
+import { generateEpisodeFromTopic, generateEpisodeFromItem, generateEpisodeFromUrl } from '../api/topics';
+import { setGenerationInForeground } from '../utils/registerForPushNotifications';
 
 export const useEpisodeStore = create((set) => ({
   episodes: [],
@@ -15,6 +16,8 @@ export const useEpisodeStore = create((set) => ({
     } catch (error) {
       console.error('Failed to fetch episodes:', error.message);
       set({ loading: false });
+      // Rethrow so callers (Home) can show their error/retry state instead of a silent empty list.
+      throw error;
     }
   },
 
@@ -33,6 +36,9 @@ export const useEpisodeStore = create((set) => ({
 
   generateFromTopic: async (topicId) => {
     set({ generating: true });
+    // Suppress the duplicate push banner while the user watches in-app;
+    // background/closed-app delivery is unaffected.
+    setGenerationInForeground(true);
     try {
       const newEpisode = await generateEpisodeFromTopic(topicId);
       set((state) => ({
@@ -43,10 +49,13 @@ export const useEpisodeStore = create((set) => ({
     } catch (error) {
       set({ generating: false });
       return { success: false, error: error.message };
+    } finally {
+      setGenerationInForeground(false);
     }
   },
 
   generateFromItem: async (topicId, itemId) => {
+    setGenerationInForeground(true);
     try {
       const newEpisode = await generateEpisodeFromItem(topicId, itemId);
       set((state) => ({
@@ -55,6 +64,24 @@ export const useEpisodeStore = create((set) => ({
       return { success: true, episode: newEpisode };
     } catch (error) {
       return { success: false, error: error.message };
+    } finally {
+      setGenerationInForeground(false);
+    }
+  },
+
+  // One-off episode from a pasted link (used by the "From link" tab in Add source).
+  generateFromUrl: async (url) => {
+    setGenerationInForeground(true);
+    try {
+      const newEpisode = await generateEpisodeFromUrl(url);
+      set((state) => ({
+        episodes: [newEpisode, ...state.episodes],
+      }));
+      return { success: true, episode: newEpisode };
+    } catch (error) {
+      return { success: false, error: error.message };
+    } finally {
+      setGenerationInForeground(false);
     }
   },
 
@@ -64,7 +91,8 @@ export const useEpisodeStore = create((set) => ({
       set((state) => ({ episodes: state.episodes.filter((ep) => ep._id !== id) }));
       return { success: true };
     } catch (error) {
-      return { success: false, error: error.message };
+      // Rethrow so Home's undo flow can restore the row and tell the user it failed.
+      throw error;
     }
   },
 }));
