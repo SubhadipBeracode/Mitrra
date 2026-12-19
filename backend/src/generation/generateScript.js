@@ -27,22 +27,23 @@ ${articlesText}
 `;
 };
 
-// Primary: DeepSeek (OpenAI-compatible REST). Key: platform.deepseek.com ->
-// API Keys. Very cheap per episode (~fractions of a cent). Model overridable
-// via DEEPSEEK_MODEL (default deepseek-chat — fast; deepseek-reasoner is slower).
-const generateWithDeepSeek = async (prompt) => {
+// OpenRouter (ChatGPT-style API, many models one key).
+// Key: openrouter.ai -> Settings -> API Keys. Default is a FREE model
+// (no credits needed); override anytime via OPENROUTER_MODEL in .env.
+const generateWithOpenRouter = async (prompt) => {
   const response = await axios.post(
-    'https://api.deepseek.com/chat/completions',
+    'https://openrouter.ai/api/v1/chat/completions',
     {
-      model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+      model: process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it:free',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
       max_tokens: 700,
     },
     {
       headers: {
-        Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
+        'X-Title': 'Mitrra',
       },
       timeout: 60000,
     }
@@ -55,14 +56,14 @@ export const generatePodcastScript = async (articles) => {
     return { success: false, error: 'No articles provided' };
   }
 
-  if (!process.env.DEEPSEEK_API_KEY) {
-    return { success: false, error: 'DEEPSEEK_API_KEY is not set in .env' };
+  if (!process.env.OPENROUTER_API_KEY) {
+    return { success: false, error: 'OPENROUTER_API_KEY is not set in .env' };
   }
 
   try {
-    const script = await generateWithDeepSeek(buildPrompt(articles));
+    const script = await generateWithOpenRouter(buildPrompt(articles));
     if (!script) {
-      return { success: false, error: 'DeepSeek returned an empty script' };
+      return { success: false, error: 'OpenRouter returned an empty script' };
     }
     return { success: true, script };
   } catch (error) {
