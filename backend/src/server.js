@@ -25,6 +25,10 @@ app.use(
 
 connectDB();
 
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'Mitrra API', health: '/health' });
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
