@@ -51,7 +51,11 @@ export const generateAudioFromScript = async (scriptText, outputFileName) => {
 
     return { success: true, filePath, fileName: outputFileName, duration: durationSeconds };
   } catch (error) {
-    console.error('TTS generation failed:', error.message);
-    return { success: false, error: error.message };
+    // Surface the provider's real reason (e.g. Google 403 "API not enabled"
+    // or 400 API_KEY_INVALID) instead of axios's generic status-code text.
+    const status = error.response?.status;
+    const detail = error.response?.data?.error?.message || error.message;
+    console.error(`TTS generation failed (${status || 'no response'}):`, detail);
+    return { success: false, error: status ? `Google TTS ${status}: ${detail}` : detail };
   }
 };
