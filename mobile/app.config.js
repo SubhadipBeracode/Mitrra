@@ -5,14 +5,14 @@ export default {
     version: "1.0.0",
     orientation: "portrait",
 
-    icon: "./assets/image/app_icon.png",
+    icon: "./assets/image/app_icon_new.png",
 
     scheme: "mobile",
 
     userInterfaceStyle: "automatic",
 
     ios: {
-      icon: "./assets/image/app_icon.png",
+      icon: "./assets/image/app_icon_new.png",
       bundleIdentifier: "com.yourname.aidailydigest",
     },
 
@@ -24,7 +24,7 @@ export default {
 
       adaptiveIcon: {
         backgroundColor: "#121212",
-        foregroundImage: "./assets/image/app_icon.png",
+        foregroundImage: "./assets/image/app_icon_new.png",
       },
 
       predictiveBackGestureEnabled: false,
@@ -39,7 +39,7 @@ export default {
 
     web: {
       output: "static",
-      favicon: "./assets/image/app_icon.png",
+      favicon: "./assets/image/app_icon_new.png",
     },
 
     plugins: [
