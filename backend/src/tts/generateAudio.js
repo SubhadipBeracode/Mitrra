@@ -1,7 +1,22 @@
 import axios from 'axios';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import getMP3Duration from 'get-mp3-duration';
+import { EdgeTTS } from 'node-edge-tts';
+
+// Primary: Microsoft Edge TTS — neural voices, NO API key, free.
+const generateWithEdgeTTS = async (scriptText) => {
+  const voice = process.env.EDGE_TTS_VOICE || 'en-US-AriaNeural';
+  const tempPath = path.join(os.tmpdir(), `episode_${Date.now()}_${Math.random().toString(36).slice(2)}.mp3`);
+  try {
+    const tts = new EdgeTTS({ voice });
+    await tts.ttsPromise(scriptText, tempPath);
+    return fs.readFileSync(tempPath);
+  } finally {
+    fs.rmSync(tempPath, { force: true });
+  }
+};
 
 // Google Cloud Text-to-Speech free tier — 4M Standard + 1M WaveNet
 // characters/month, every month (≈2,500 of our ~260-word episodes on Standard).
@@ -51,11 +66,21 @@ const generateWithGoogleTTS = async (scriptText) => {
 
 export const generateAudioFromScript = async (scriptText, outputFileName) => {
   try {
-    if (!process.env.GOOGLE_TTS_API_KEY) {
-      throw new Error('GOOGLE_TTS_API_KEY is not set in .env');
+    let audioBuffer = null;
+
+    try {
+      audioBuffer = await generateWithEdgeTTS(scriptText);
+    } catch (error) {
+      console.error('Edge TTS failed, falling back to Google:', error.message);
     }
 
-    const audioBuffer = await generateWithGoogleTTS(scriptText);
+    if (!audioBuffer && process.env.GOOGLE_TTS_API_KEY) {
+      audioBuffer = await generateWithGoogleTTS(scriptText);
+    }
+
+    if (!audioBuffer) {
+      throw new Error('No working TTS provider (Edge failed and GOOGLE_TTS_API_KEY missing/failing)');
+    }
 
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) {
