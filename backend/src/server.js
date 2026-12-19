@@ -16,7 +16,12 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Filenames are unique (timestamped), so uploads can be cached aggressively —
+// repeat cover-image/audio loads become instant instead of re-downloading.
+app.use(
+  '/uploads',
+  express.static(path.join(process.cwd(), 'uploads'), { maxAge: '7d', immutable: true })
+);
 
 connectDB();
 

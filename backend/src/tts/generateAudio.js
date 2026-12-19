@@ -3,35 +3,40 @@ import fs from 'fs';
 import path from 'path';
 import getMP3Duration from 'get-mp3-duration';
 
+// Google Cloud Text-to-Speech free tier — 4M Standard + 1M WaveNet
+// characters/month, every month (≈2,500 of our ~260-word episodes on Standard).
+// Setup: https://console.cloud.google.com -> enable "Cloud Text-to-Speech API"
+// -> Credentials -> API key. Note: Google requires a billing account/profile
+// for this API even though the free quota means zero charges at our volume.
+// Voice is env-overridable (GOOGLE_TTS_VOICE); English (en-US) by default,
+// languageCode is derived from the voice name.
+const generateWithGoogleTTS = async (scriptText) => {
+  const voice = process.env.GOOGLE_TTS_VOICE || 'en-US-Neural2-C';
+  const languageCode = voice.split('-').slice(0, 2).join('-');
+  const response = await axios.post(
+    'https://texttospeech.googleapis.com/v1/text:synthesize',
+    {
+      input: { text: scriptText },
+      voice: { languageCode, name: voice },
+      audioConfig: { audioEncoding: 'MP3' },
+    },
+    {
+      params: { key: process.env.GOOGLE_TTS_API_KEY },
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 60000,
+    }
+  );
+  if (!response.data?.audioContent) throw new Error('Google TTS returned no audio');
+  return Buffer.from(response.data.audioContent, 'base64');
+};
+
 export const generateAudioFromScript = async (scriptText, outputFileName) => {
   try {
-    const apiKey = process.env.VOICERSS_API_KEY;
-
-    const response = await axios.post(
-      'https://api.voicerss.org/',
-      new URLSearchParams({
-        key: apiKey,
-        src: scriptText,
-        hl: 'en-us',
-        v: 'John',
-        c: 'MP3',
-        f: '44khz_16bit_stereo',
-      }).toString(),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        responseType: 'arraybuffer',
-      }
-    );
-
-    const contentType = response.headers['content-type'];
-    if (contentType && contentType.includes('text')) {
-      const errorText = Buffer.from(response.data).toString('utf-8');
-      throw new Error(errorText);
+    if (!process.env.GOOGLE_TTS_API_KEY) {
+      throw new Error('GOOGLE_TTS_API_KEY is not set in .env');
     }
 
-    const audioBuffer = Buffer.from(response.data);
+    const audioBuffer = await generateWithGoogleTTS(scriptText);
 
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) {

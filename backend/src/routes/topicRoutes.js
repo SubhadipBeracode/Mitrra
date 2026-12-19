@@ -7,7 +7,11 @@ import {
   addTopicItem,
   deleteTopicItem,
 } from '../controllers/topicController.js';
-import { generateEpisodeFromTopic, generateEpisodeFromItem } from '../controllers/episodeGenerationController.js';
+import {
+  generateEpisodeFromTopic,
+  generateEpisodeFromItem,
+  generateEpisodeFromUrl,
+} from '../controllers/episodeGenerationController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -22,6 +26,7 @@ router.get('/:topicId/items', getTopicItems);
 router.post('/:topicId/items', addTopicItem);
 router.delete('/:topicId/items/:itemId', deleteTopicItem);
 
+router.post('/generate-from-url', generateEpisodeFromUrl);
 router.post('/:topicId/generate-episode', generateEpisodeFromTopic);
 router.post('/:topicId/items/:itemId/generate-episode', generateEpisodeFromItem);
 

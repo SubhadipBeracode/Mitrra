@@ -22,19 +22,30 @@ const buildEpisodeFromArticles = async (articles, userId, topicId, topicName, ra
   }
 
   const fileName = `episode_${userId}_${Date.now()}.mp3`;
-  const audioResult = await generateAudioFromScript(scriptResult.script, fileName);
+  const imageFileName = `image_${userId}_${Date.now()}.png`;
 
-  if (!audioResult.success) {
-    return { success: false, error: audioResult.error, status: 502 };
+  // Voice + cover art run in PARALLEL instead of one-after-the-other —
+  // this is the single biggest speed-up (image gen alone can take 10-30s).
+  // Image is optional: agar fail ho jaye, episode phir bhi bane.
+  const [audioOutcome, imageOutcome] = await Promise.allSettled([
+    generateAudioFromScript(scriptResult.script, fileName),
+    generateEpisodeImage(scriptResult.script, imageFileName),
+  ]);
+
+  const audioResult = audioOutcome.status === 'fulfilled' ? audioOutcome.value : null;
+  if (!audioResult?.success) {
+    return {
+      success: false,
+      error: audioResult?.error || audioOutcome.reason?.message || 'Audio generation failed',
+      status: 502,
+    };
   }
 
   const audioUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/${fileName}`;
 
-  // Image generation — agar fail bhi ho jaye, episode phir bhi bane (image optional hai)
   let imageUrl = null;
-  const imageFileName = `image_${userId}_${Date.now()}.png`;
-  const imageResult = await generateEpisodeImage(scriptResult.script, imageFileName);
-  if (imageResult.success) {
+  const imageResult = imageOutcome.status === 'fulfilled' ? imageOutcome.value : null;
+  if (imageResult?.success) {
     imageUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/images/${imageFileName}`;
   }
 
@@ -65,17 +76,26 @@ export const generateEpisodeForTopic = async (topicId, userId, baseUrl) => {
     return { success: false, error: 'This topic has no sources yet. Add an RSS feed or link first.', status: 422 };
   }
 
-  let allArticles = [];
-
-  for (const item of items) {
-    if (item.type === 'RSS') {
-      const result = await fetchArticlesFromRSS(item.url);
-      if (result.success) allArticles.push(...result.articles);
-    } else if (item.type === 'Link') {
-      const result = await fetchArticleFromUrl(item.url);
-      if (result.success) allArticles.push(result.article);
-    }
-  }
+  // Fetch all sources in PARALLEL (was sequential: one slow/dead feed
+  // used to block every other source, up to ~8-10s each).
+  const fetched = await Promise.all(
+    items.map(async (item) => {
+      try {
+        if (item.type === 'RSS') {
+          const result = await fetchArticlesFromRSS(item.url);
+          return result.success ? result.articles : [];
+        }
+        if (item.type === 'Link') {
+          const result = await fetchArticleFromUrl(item.url);
+          return result.success ? [result.article] : [];
+        }
+      } catch {
+        return [];
+      }
+      return [];
+    })
+  );
+  const allArticles = fetched.flat();
 
   return buildEpisodeFromArticles(allArticles, userId, topic._id, topic.name, topic.name, baseUrl);
 };
@@ -104,4 +124,20 @@ export const generateEpisodeForSingleItem = async (topicId, itemId, userId, base
   const label = item.name || item.platform || topic.name;
 
   return buildEpisodeFromArticles(articles, userId, topic._id, topic.name, label, baseUrl);
+};
+
+// One-off episode from a single pasted link (no topic/source needed).
+// Used by the "generate from link" flow in the app.
+export const generateEpisodeForUrl = async (url, userId, baseUrl) => {
+  if (!url || typeof url !== 'string' || !url.trim()) {
+    return { success: false, error: 'Please provide a link to generate from', status: 400 };
+  }
+
+  const result = await fetchArticleFromUrl(url.trim());
+  if (!result.success) {
+    return { success: false, error: result.error || 'Could not read that link', status: 502 };
+  }
+
+  const label = (result.article.title || 'Link').slice(0, 60);
+  return buildEpisodeFromArticles([result.article], userId, null, null, label, baseUrl);
 };

@@ -7,6 +7,7 @@ export const sendPushNotification = async (pushToken, title, body, data = {}) =>
     await axios.post('https://exp.host/--/api/v2/push/send', {
       to: pushToken,
       sound: 'default',
+      channelId: 'default', // must match the Android channel created on-device
       title,
       body,
       data,

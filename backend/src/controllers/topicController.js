@@ -3,7 +3,7 @@ import TopicItem from '../models/TopicItem.js';
 
 export const getTopics = async (req, res) => {
   try {
-    const topics = await Topic.find({ user: req.user._id }).sort({ createdAt: -1 });
+    const topics = await Topic.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.status(200).json(topics);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch topics', error: error.message });
@@ -44,7 +44,7 @@ export const deleteTopic = async (req, res) => {
 
 export const getTopicItems = async (req, res) => {
   try {
-    const items = await TopicItem.find({ topic: req.params.topicId, user: req.user._id }).sort({ createdAt: -1 });
+    const items = await TopicItem.find({ topic: req.params.topicId, user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.status(200).json(items);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch topic items', error: error.message });

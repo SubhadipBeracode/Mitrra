@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { InferenceClient } from '@huggingface/inference';
 import fs from 'fs';
 import path from 'path';
@@ -8,19 +9,53 @@ const buildImagePrompt = (transcript) => {
   return `A beautiful, abstract podcast cover art representing this topic: "${excerpt}". Modern minimalist design, vibrant gradient colors, no text, no words, no letters, artistic and premium aesthetic, suitable for a podcast app album cover.`;
 };
 
+// Primary: Hugging Face (existing behaviour).
+const generateWithHuggingFace = async (prompt) => {
+  const client = new InferenceClient(process.env.HUGGINGFACE_API_KEY);
+  const imageBlob = await client.textToImage({
+    model: 'stabilityai/stable-diffusion-xl-base-1.0',
+    inputs: prompt,
+  });
+  const arrayBuffer = await imageBlob.arrayBuffer();
+  return Buffer.from(arrayBuffer);
+};
+
+// Fallback: Pollinations legacy endpoint — no API key needed, but throttled
+// and best-effort (may return 402/429 under load). Cover art is optional in
+// the pipeline, so a failed fallback just means an episode without art.
+const generateWithPollinations = async (prompt) => {
+  const seed = Math.floor(Math.random() * 100000);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&seed=${seed}&nologo=true`;
+  const response = await axios.get(url, {
+    responseType: 'arraybuffer',
+    timeout: 45000,
+    headers: { Accept: 'image/jpeg,image/png' },
+  });
+  const buffer = Buffer.from(response.data);
+  const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8;
+  const isPng = buffer[0] === 0x89 && buffer[1] === 0x50;
+  if ((!isJpeg && !isPng) || buffer.length < 10000) {
+    throw new Error('Pollinations did not return a valid image');
+  }
+  return buffer;
+};
+
 export const generateEpisodeImage = async (transcript, outputFileName) => {
+  const prompt = buildImagePrompt(transcript);
+
   try {
-    const client = new InferenceClient(process.env.HUGGINGFACE_API_KEY);
+    let imageBuffer = null;
 
-    const prompt = buildImagePrompt(transcript);
-
-    const imageBlob = await client.textToImage({
-      model: 'stabilityai/stable-diffusion-xl-base-1.0',
-      inputs: prompt,
-    });
-
-    const arrayBuffer = await imageBlob.arrayBuffer();
-    const imageBuffer = Buffer.from(arrayBuffer);
+    if (process.env.HUGGINGFACE_API_KEY) {
+      try {
+        imageBuffer = await generateWithHuggingFace(prompt);
+      } catch (error) {
+        console.error('Hugging Face image failed, falling back to Pollinations:', error.message);
+      }
+    }
+    if (!imageBuffer) {
+      imageBuffer = await generateWithPollinations(prompt);
+    }
 
     const uploadsDir = path.join(process.cwd(), 'uploads', 'images');
     if (!fs.existsSync(uploadsDir)) {

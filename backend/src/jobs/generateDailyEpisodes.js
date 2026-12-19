@@ -77,11 +77,24 @@ export const generateDailyEpisodesForAllUsers = async (baseUrl) => {
   const users = await User.find({});
   console.log(`Found ${users.length} users`);
 
-  const results = [];
+  const results = new Array(users.length);
 
-  for (const user of users) {
-    const result = await generateEpisodeForUser(user, baseUrl);
-    results.push({ user: user.email, ...result });
+  // Generate for users in parallel batches of 3 (was fully sequential —
+  // one user at a time, each taking ~30s+). Batching avoids hammering
+  // the AI APIs while still finishing much faster.
+  const BATCH_SIZE = 3;
+  for (let i = 0; i < users.length; i += BATCH_SIZE) {
+    const batch = users.slice(i, i + BATCH_SIZE);
+    const batchResults = await Promise.allSettled(
+      batch.map((user) => generateEpisodeForUser(user, baseUrl))
+    );
+    batchResults.forEach((outcome, j) => {
+      const user = batch[j];
+      results[i + j] =
+        outcome.status === 'fulfilled'
+          ? { user: user.email, ...outcome.value }
+          : { user: user.email, error: outcome.reason?.message };
+    });
   }
 
   console.log('--- Daily episode generation job finished ---');

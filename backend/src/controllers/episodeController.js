@@ -2,7 +2,7 @@ import Episode from '../models/Episode.js';
 
 export const getEpisodes = async (req, res) => {
   try {
-    const episodes = await Episode.find({ user: req.user._id }).sort({ createdAt: -1 });
+    const episodes = await Episode.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.status(200).json(episodes);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch episodes', error: error.message });
@@ -11,7 +11,7 @@ export const getEpisodes = async (req, res) => {
 
 export const getEpisodeById = async (req, res) => {
   try {
-    const episode = await Episode.findOne({ _id: req.params.id, user: req.user._id });
+    const episode = await Episode.findOne({ _id: req.params.id, user: req.user._id }).lean();
 
     if (!episode) {
       return res.status(404).json({ message: 'Episode not found' });

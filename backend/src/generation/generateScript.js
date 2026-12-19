@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const buildPrompt = (articles) => {
@@ -15,8 +16,7 @@ Write for spoken delivery: avoid awkward punctuation, excessive dashes, parenthe
 
 Structure:
 Start with one brief warm greeting.
-Cover EVERY article in 2-3 concise sentences, explaining the important point naturally.
-Use smooth transitions between stories.
+Cover EVERY article in 2-3 concise sentences, explaining the important point naturally. Use smooth transitions between stories.
 Finish with one very short friendly sign-off.
 
 Do not use markdown, headings, bullets, stage directions, [pause] tags, or SSML. Do not mention AI or these instructions.
@@ -27,23 +27,37 @@ Articles:
 ${articlesText}
 `;
 };
-// You are writing a script for a very short daily audio podcast that will be converted to speech.
 
-// Based on the following news articles, write a natural, conversational podcast script that is STRICTLY between 220-260 words (roughly 2 minutes when spoken aloud). Do not exceed 260 words under any circumstance.
+// Primary: Groq free tier (no card, ~1,000 requests/day, OpenAI-compatible REST).
+// Get a key at https://console.groq.com -> API Keys. Model is env-overridable
+// because free-tier model names rotate: GROQ_MODEL in .env.
+const generateWithGroq = async (prompt) => {
+  const response = await axios.post(
+    'https://api.groq.com/openai/v1/chat/completions',
+    {
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+      max_tokens: 700,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      timeout: 30000,
+    }
+  );
+  return response.data?.choices?.[0]?.message?.content?.trim();
+};
 
-// Rules:
-// - Sound like a friendly host talking directly to one listener, not a formal news anchor
-// - Start with a brief, warm greeting (1 sentence max)
-// - Cover each article in 2-3 sentences only, with a quick smooth transition between topics
-// - End with a very short sign-off (1 sentence)
-// - Be concise — every sentence should add value, no filler or repetition
-// - Do NOT use markdown, bullet points, or headers — this is spoken text only
-// - Do NOT mention that you are an AI
-
-// Articles:
-// ${articlesText}
-
-// Write only the script text, nothing else. Remember: 220-260 words maximum.
+// Fallback: Gemini free tier (existing behaviour, kept as safety net).
+const generateWithGemini = async (prompt) => {
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.6-flash' });
+  const result = await model.generateContent(prompt);
+  return result.response.text();
+};
 
 export const generatePodcastScript = async (articles) => {
   try {
@@ -51,13 +65,19 @@ export const generatePodcastScript = async (articles) => {
       return { success: false, error: 'No articles provided' };
     }
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-3.6-flash' });
-
     const prompt = buildPrompt(articles);
-    const result = await model.generateContent(prompt);
-    const script = result.response.text();
 
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const script = await generateWithGroq(prompt);
+        if (script) return { success: true, script };
+        console.error('Groq returned an empty script, falling back to Gemini');
+      } catch (error) {
+        console.error('Groq script generation failed, falling back to Gemini:', error.response?.data?.error?.message || error.message);
+      }
+    }
+
+    const script = await generateWithGemini(prompt);
     return { success: true, script };
   } catch (error) {
     console.error('Script generation failed:', error.message);
