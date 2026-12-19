@@ -2,7 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
-const avatarsDir = path.join(process.cwd(), 'uploads', 'avatars');
+const avatarsDir = path.join(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'), 'avatars');
 if (!fs.existsSync(avatarsDir)) {
   fs.mkdirSync(avatarsDir, { recursive: true });
 }

@@ -33,7 +33,7 @@ export const generateEpisodeImage = async (transcript, outputFileName) => {
       throw new Error('No image generated (HUGGINGFACE_API_KEY missing)');
     }
 
-    const uploadsDir = path.join(process.cwd(), 'uploads', 'images');
+    const uploadsDir = path.join(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'), 'images');
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }

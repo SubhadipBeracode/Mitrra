@@ -40,7 +40,10 @@ const buildEpisodeFromArticles = async (articles, userId, topicId, topicName, ra
     };
   }
 
-  const audioUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/${fileName}`;
+  // Prefer the host actually serving this request (always reachable);
+  // env SERVER_BASE_URL is only a fallback (it may hold a stale LAN IP).
+  const serverBase = (baseUrl || process.env.SERVER_BASE_URL || '').replace(/\/$/, '');
+  const audioUrl = `${serverBase}/uploads/${fileName}`;
 
   const episode = await Episode.create({
     user: userId,
@@ -59,7 +62,7 @@ const buildEpisodeFromArticles = async (articles, userId, topicId, topicName, ra
   generateEpisodeImage(scriptResult.script, imageFileName)
     .then(async (imageResult) => {
       if (!imageResult?.success) return;
-      const imageUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/images/${imageFileName}`;
+      const imageUrl = `${serverBase}/uploads/images/${imageFileName}`;
       await Episode.findByIdAndUpdate(episode._id, { imageUrl });
     })
     .catch((error) => console.error('Background cover art failed:', error.message));
