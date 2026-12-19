@@ -24,30 +24,23 @@ const buildEpisodeFromArticles = async (articles, userId, topicId, topicName, ra
   const fileName = `episode_${userId}_${Date.now()}.mp3`;
   const imageFileName = `image_${userId}_${Date.now()}.png`;
 
-  // Voice + cover art run in PARALLEL instead of one-after-the-other —
-  // this is the single biggest speed-up (image gen alone can take 10-30s).
-  // Image is optional: agar fail ho jaye, episode phir bhi bane.
-  const [audioOutcome, imageOutcome] = await Promise.allSettled([
-    generateAudioFromScript(scriptResult.script, fileName),
-    generateEpisodeImage(scriptResult.script, imageFileName),
-  ]);
+  // Voice first — episode is usable the moment audio is ready.
+  // Cover art (slowest step, 10-40s) runs in the BACKGROUND after the
+  // episode is created and saves itself onto the document when done.
+  // Image is optional: fail ho jaye to episode bina cover ke rahega.
+  const audioResult = await generateAudioFromScript(scriptResult.script, fileName).catch(
+    (error) => ({ success: false, error: error.message })
+  );
 
-  const audioResult = audioOutcome.status === 'fulfilled' ? audioOutcome.value : null;
   if (!audioResult?.success) {
     return {
       success: false,
-      error: audioResult?.error || audioOutcome.reason?.message || 'Audio generation failed',
+      error: audioResult?.error || 'Audio generation failed',
       status: 502,
     };
   }
 
   const audioUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/${fileName}`;
-
-  let imageUrl = null;
-  const imageResult = imageOutcome.status === 'fulfilled' ? imageOutcome.value : null;
-  if (imageResult?.success) {
-    imageUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/images/${imageFileName}`;
-  }
 
   const episode = await Episode.create({
     user: userId,
@@ -55,12 +48,21 @@ const buildEpisodeFromArticles = async (articles, userId, topicId, topicName, ra
     topicName,
     title: `Your ${rankingLabel} Briefing`,
     audioUrl,
-    imageUrl,
+    imageUrl: null,
     transcript: scriptResult.script,
     duration: audioResult.duration || 0,
     feedback: null,
     sourceArticles: topArticles.map((a) => ({ title: a.title, url: a.url })),
   });
+
+  // Background cover art — does not block the response (or the ready-push).
+  generateEpisodeImage(scriptResult.script, imageFileName)
+    .then(async (imageResult) => {
+      if (!imageResult?.success) return;
+      const imageUrl = `${process.env.SERVER_BASE_URL || baseUrl}/uploads/images/${imageFileName}`;
+      await Episode.findByIdAndUpdate(episode._id, { imageUrl });
+    })
+    .catch((error) => console.error('Background cover art failed:', error.message));
 
   return { success: true, episode };
 };
