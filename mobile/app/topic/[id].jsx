@@ -11,6 +11,7 @@ import AddTopicItemSheet from '../../components/AddTopicItemSheet';
 import EmptyState from '../../components/EmptyState';
 import CustomAlert from '../../components/CustomAlert';
 import ScreenGradientBackground from '../../components/ScreenGradientBackground';
+import { Button } from '../../components/ui/button';
 
 export default function TopicDetail() {
   const { id } = useLocalSearchParams();
@@ -202,29 +203,22 @@ export default function TopicDetail() {
           />
         )}
 
-        {items.length > 0 ? (
-          <TouchableOpacity
-            style={[styles.generateAllButton, isGeneratingAny && styles.generateAllButtonDisabled]}
-            onPress={handleGenerateAll}
+        {/* "Generate from all sources" only makes sense with more than one source */}
+        {items.length > 1 ? (
+          <Button
+            variant="accent"
+            size="md"
+            block
+            loading={generatingAll}
             disabled={isGeneratingAny}
-            activeOpacity={0.85}
-            accessibilityRole="button"
+            onPress={handleGenerateAll}
+            left={!generatingAll ? <Sparkles color={colors.onPrimary} size={15} /> : undefined}
             accessibilityLabel="Generate episode from all sources in this topic"
             accessibilityHint="Combines every source here into one episode. This can take a little while."
-            accessibilityState={{ disabled: isGeneratingAny, busy: generatingAll }}
+            style={{ marginBottom: 14 }}
           >
-            {generatingAll ? (
-              <>
-                <ActivityIndicator color={colors.onPrimary} />
-                <Text style={styles.generateAllText}>Generating…</Text>
-              </>
-            ) : (
-              <>
-                <Sparkles color={colors.onPrimary} size={15} />
-                <Text style={styles.generateAllText}>Generate from all sources</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            {generatingAll ? 'Generating…' : 'Generate from all sources'}
+          </Button>
         ) : null}
 
         <AddTopicItemSheet ref={sheetRef} onSubmit={handleAddItem} />

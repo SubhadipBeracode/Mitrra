@@ -2,9 +2,7 @@ import { useRef, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   ScrollView,
   Platform,
@@ -12,11 +10,14 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
+import { Mail, Lock } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { useAuthStore } from '../../store/useAuthStore';
 import FadeInView from '../../components/FadeInView';
+import ScreenGradientBackground from '../../components/ScreenGradientBackground';
+import { Button } from '../../components/ui/button';
+import { FloatingInput } from '../../components/ui/floating-input';
+import { PasswordInput } from '../../components/ui/password-input';
 // import PodcastIllustration from '../../components/PodcastIllustration';
 // import { Image } from 'react-native';
 
@@ -30,7 +31,6 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const passwordRef = useRef(null);
 
@@ -53,12 +53,7 @@ export default function Login() {
   };
 
   return (
-    <LinearGradient
-      colors={[colors.primary + '80', colors.background]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 0.6 }}
-      style={styles.gradientBackground}
-    >
+    <ScreenGradientBackground>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -85,72 +80,50 @@ export default function Login() {
                 <Text accessibilityRole="alert" style={styles.errorText}>{errorMsg}</Text>
               ) : null}
 
-              <View style={styles.inputWrapper}>
-                <Mail color={colors.textMuted} size={18} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Email"
-                  placeholderTextColor={colors.textMuted}
-                  value={email}
-                  onChangeText={(t) => { setEmail(t); if (errorMsg) setErrorMsg(''); }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  blurOnSubmit={false}
-                  accessibilityLabel="Email"
-                />
-              </View>
+              <FloatingInput
+                label="Email"
+                left={<Mail color={colors.textMuted} size={18} />}
+                value={email}
+                onChangeText={(t) => { setEmail(t); if (errorMsg) setErrorMsg(''); }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                blurOnSubmit={false}
+                accessibilityLabel="Email"
+                style={{ marginBottom: 14 }}
+              />
 
-              <View style={styles.inputWrapper}>
-                <Lock color={colors.textMuted} size={18} />
-                <TextInput
-                  ref={passwordRef}
-                  style={styles.input}
-                  placeholder="Password"
-                  placeholderTextColor={colors.textMuted}
-                  value={password}
-                  onChangeText={(t) => { setPassword(t); if (errorMsg) setErrorMsg(''); }}
-                  secureTextEntry={!showPassword}
-                  autoComplete="password"
-                  textContentType="password"
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                  accessibilityLabel="Password"
-                />
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  {showPassword ? (
-                    <EyeOff color={colors.textMuted} size={20} />
-                  ) : (
-                    <Eye color={colors.textMuted} size={20} />
-                  )}
-                </TouchableOpacity>
-              </View>
+              <PasswordInput
+                ref={passwordRef}
+                label="Password"
+                strength={false}
+                left={<Lock color={colors.textMuted} size={18} />}
+                value={password}
+                onChangeText={(t) => { setPassword(t); if (errorMsg) setErrorMsg(''); }}
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="done"
+                onSubmitEditing={handleLogin}
+                accessibilityLabel="Password"
+                style={{ marginBottom: 14 }}
+              />
 
-              <TouchableOpacity
-                style={[styles.primaryButton, !canSubmit && styles.primaryButtonDisabled]}
-                onPress={handleLogin}
+              <Button
+                variant="accent"
+                size="lg"
+                block
+                loading={loading}
                 disabled={!canSubmit}
-                activeOpacity={0.85}
-                accessibilityRole="button"
+                onPress={handleLogin}
                 accessibilityLabel="Log in"
-                accessibilityState={{ disabled: !canSubmit, busy: loading }}
+                style={{ marginTop: 8 }}
               >
-                {loading ? (
-                  <ActivityIndicator color={colors.onPrimary} />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Log In</Text>
-                )}
-              </TouchableOpacity>
+                Log In
+              </Button>
 
               <TouchableOpacity onPress={() => router.push('/(auth)/signup')} style={styles.footerLink}>
                 <Text style={styles.footerText}>
@@ -161,7 +134,7 @@ export default function Login() {
           </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </ScreenGradientBackground>
   );
 }
 

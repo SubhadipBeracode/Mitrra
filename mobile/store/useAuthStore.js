@@ -73,15 +73,21 @@ export const useAuthStore = create((set) => ({
         return;
       }
 
-      set({ token });
+      // Optimistic: a stored token opens the app instantly instead of waiting
+      // on the network (a sleeping free-tier server can take 30-60s to reply,
+      // which looked like a stuck splash/progress bar). Verify in background;
+      // an invalid token logs out and the root guard redirects to login.
+      set({ token, isAuthenticated: true, isRestoring: false });
 
-      const userData = await getCurrentUser();
-      useUserStore.getState().setUser(userData);
-
-      set({ isAuthenticated: true, isRestoring: false });
-    } catch (error) {
-      await SecureStore.deleteItemAsync('authToken');
-      set({ isAuthenticated: false, token: null, isRestoring: false });
+      try {
+        const userData = await getCurrentUser();
+        useUserStore.getState().setUser(userData);
+      } catch {
+        await SecureStore.deleteItemAsync('authToken');
+        set({ isAuthenticated: false, token: null });
+      }
+    } catch {
+      set({ isAuthenticated: false, isRestoring: false });
     }
   },
 }));

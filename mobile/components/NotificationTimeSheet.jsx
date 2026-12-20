@@ -1,12 +1,14 @@
 import { forwardRef, useState, useCallback, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, BackHandler } from 'react-native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../theme/useAppTheme';
-import TimePicker from './TimePicker';
+import { TimePicker as KitTimePicker } from './ui/time-picker';
 
 const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
   const { colors } = useAppTheme();
-  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(colors, insets.bottom);
 
   const parseInitial = () => {
     if (!initialTime) return { hour: 8, minute: 0, period: 'AM' };
@@ -43,7 +45,7 @@ const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
     <BottomSheet
       ref={ref}
       index={-1}
-      snapPoints={['45%']}
+      snapPoints={['65%']}
       onChange={(index) => setIsOpen(index >= 0)}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor: colors.surface }}
@@ -52,11 +54,18 @@ const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
       <BottomSheetView style={styles.content}>
         <Text style={styles.heading}>Set Reminder Time</Text>
 
-        <TimePicker
-          hour={time.hour}
-          minute={time.minute}
-          period={time.period}
-          onChange={setTime}
+        {/* ExpoKit wheel picker; state stays in the sheet's {hour, minute, period} shape */}
+        <KitTimePicker
+          variant="clock"
+          size="md"
+          hour12
+          value={{
+            hours: time.period === 'PM' ? (time.hour % 12) + 12 : time.hour % 12,
+            minutes: time.minute,
+          }}
+          onChange={({ hours, minutes }) =>
+            setTime({ hour: hours % 12 || 12, minute: minutes, period: hours >= 12 ? 'PM' : 'AM' })
+          }
         />
 
         <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
@@ -69,11 +78,15 @@ const NotificationTimeSheet = forwardRef(({ initialTime, onSubmit }, ref) => {
 
 export default NotificationTimeSheet;
 
-const createStyles = (colors) =>
+const createStyles = (colors, bottomInset = 0) =>
   StyleSheet.create({
     content: {
       flex: 1,
-      padding: 20,
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      // Clearance for the floating bottom tab bar (70px tall + its bottom offset + gap)
+      // so the Save button is never hidden underneath it.
+      paddingBottom: 70 + Math.max(bottomInset, 16) + 32,
       alignItems: 'center',
     },
     heading: {
@@ -91,7 +104,7 @@ const createStyles = (colors) =>
       marginTop: 24,
     },
     saveButtonText: {
-      color: colors.background,
+      color: colors.onPrimary,
       fontSize: 16,
       fontWeight: '700',
     },

@@ -12,6 +12,7 @@ import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme/useAppTheme';
 import AudioPlayerProvider from '../components/AudioPlayerProvider';
+import { AppTheme } from '../lib/kit-theme';
 
 export default function RootLayout() {
   const { colors, mode } = useAppTheme();
@@ -28,6 +29,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     restoreSession();
+    useThemeStore.getState().hydrateTheme();
   }, []);
 
   /* Tapping a push notification (e.g. "Your episode is ready") opens its
@@ -92,11 +94,14 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <AudioPlayerProvider />
-      {/* A real Stack (not Slot) so screens pushed from a tab — Help, Edit Profile,
-          Topic, Episode, … — sit above the tabs screen. Back then pops exactly one
-          screen and returns to the tab the user was on, instead of resetting to
-          the first tab (Home). animation/gesture match the old Slot behaviour. */}
-      <Stack screenOptions={{ headerShown: false, animation: 'none', gestureEnabled: false }} />
+      {/* AppTheme = ExpoKit KitProvider synced to Mitrra light/dark + palette. */}
+      <AppTheme>
+        {/* A real Stack (not Slot) so screens pushed from a tab — Help, Edit Profile,
+            Topic, Episode, … — sit above the tabs screen. Back then pops exactly one
+            screen and returns to the tab the user was on, instead of resetting to
+            the first tab (Home). animation/gesture match the old Slot behaviour. */}
+        <Stack screenOptions={{ headerShown: false, animation: 'none', gestureEnabled: false }} />
+      </AppTheme>
     </GestureHandlerRootView>
   );
 }

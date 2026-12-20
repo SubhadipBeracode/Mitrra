@@ -3,6 +3,22 @@ import authenticatedFetch from './apiClient';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 
+async function parseJsonResponse(response, fallbackMessage) {
+  const text = await response.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    throw new Error(
+      `Server returned ${response.status} (not JSON). Check API_BASE_URL and that the server is deployed.`
+    );
+  }
+  if (!response.ok) {
+    throw new Error(data?.message || fallbackMessage);
+  }
+  return data;
+}
+
 export async function signupUser(name, email, password) {
   const response = await fetch(`${API_BASE_URL}/auth/signup`, {
     method: 'POST',
@@ -10,13 +26,7 @@ export async function signupUser(name, email, password) {
     body: JSON.stringify({ name, email, password }),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Signup failed');
-  }
-
-  return data;
+  return parseJsonResponse(response, 'Signup failed');
 }
 
 export async function loginUser(email, password) {
@@ -26,13 +36,7 @@ export async function loginUser(email, password) {
     body: JSON.stringify({ email, password }),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Login failed');
-  }
-
-  return data;
+  return parseJsonResponse(response, 'Login failed');
 }
 
 export async function getCurrentUser() {

@@ -25,12 +25,12 @@ updateProfile: async (updates) => {
 
     if (avatarUriString && avatarUriString.startsWith('file://')) {
       const uploadResult = await uploadAvatar(avatarUriString);
-console.log('[avatar] upload result:', JSON.stringify(uploadResult));
+// console.log('[avatar] upload result:', JSON.stringify(uploadResult));
       avatarUrl = uploadResult.avatarUrl;
     }
 
     const result = await updateUserProfile({ name: updates.name });
-console.log('[avatar] profile result:', JSON.stringify(result));
+// console.log('[avatar] profile result:', JSON.stringify(result));
 
     set({
       name: result.name,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -9,6 +9,7 @@ import { availableTopics } from '../data/mockData';
 import TopicChip from '../components/TopicChip';
 import FadeInView from '../components/FadeInView';
 import ScreenGradientBackground from '../components/ScreenGradientBackground';
+import { Button } from '../components/ui/button';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -118,22 +119,17 @@ export default function Onboarding() {
           {selectedTopics.length === 0 ? (
             <Text style={styles.hintText}>Pick at least one topic to continue — or skip for now.</Text>
           ) : null}
-          <TouchableOpacity
-            style={[styles.continueButton, (selectedTopics.length === 0 || finishing) && styles.continueButtonDisabled]}
-            onPress={finishOnboarding}
+          <Button
+            variant="accent"
+            size="lg"
+            block
+            loading={finishing}
             disabled={selectedTopics.length === 0 || finishing}
-            accessibilityRole="button"
+            onPress={finishOnboarding}
             accessibilityLabel="Continue"
-            accessibilityState={{ disabled: selectedTopics.length === 0 || finishing, busy: finishing }}
           >
-            {finishing ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.continueButtonText}>
-                Continue {selectedTopics.length > 0 ? `(${selectedTopics.length})` : ''}
-              </Text>
-            )}
-          </TouchableOpacity>
+            Continue {selectedTopics.length > 0 ? `(${selectedTopics.length})` : ''}
+          </Button>
 
           <TouchableOpacity
             onPress={handleSkip}

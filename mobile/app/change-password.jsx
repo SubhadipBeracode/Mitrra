@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native';
+import { ChevronLeft } from 'lucide-react-native';
 import { useAppTheme } from '../theme/useAppTheme';
 import { changePassword } from '../api/auth';
 import ScreenGradientBackground from '../components/ScreenGradientBackground';
+import { Button } from '../components/ui/button';
+import { PasswordInput } from '../components/ui/password-input';
 
 export default function ChangePassword() {
   const router = useRouter();
@@ -16,8 +18,6 @@ export default function ChangePassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
   const newRef = useRef(null);
   const confirmRef = useRef(null);
 
@@ -50,18 +50,6 @@ export default function ChangePassword() {
     }
   };
 
-  const eyeButton = (visible, toggle, label) => (
-    <TouchableOpacity
-      style={styles.eyeButton}
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityLabel={visible ? `Hide ${label}` : `Show ${label}`}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-    >
-      {visible ? <EyeOff color={colors.textMuted} size={20} /> : <Eye color={colors.textMuted} size={20} />}
-    </TouchableOpacity>
-  );
-
   return (
     <ScreenGradientBackground>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -76,80 +64,60 @@ export default function ChangePassword() {
 
         {errorMsg ? <Text accessibilityRole="alert" style={styles.errorText}>{errorMsg}</Text> : null}
 
-        <Text style={styles.label}>Current Password</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            value={currentPassword}
-            onChangeText={(t) => { setCurrentPassword(t); clearError(); }}
-            placeholder="Enter current password"
-            placeholderTextColor={colors.textMuted}
-            secureTextEntry={!showCurrent}
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="next"
-            onSubmitEditing={() => newRef.current?.focus()}
-            blurOnSubmit={false}
-            accessibilityLabel="Current password"
-          />
-          {eyeButton(showCurrent, () => setShowCurrent((v) => !v), 'current password')}
-        </View>
+        <PasswordInput
+          label="Current Password"
+          value={currentPassword}
+          onChangeText={(t) => { setCurrentPassword(t); clearError(); }}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="next"
+          onSubmitEditing={() => newRef.current?.focus()}
+          blurOnSubmit={false}
+          accessibilityLabel="Current password"
+          style={{ marginBottom: 14 }}
+        />
 
-        <Text style={styles.label}>New Password</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            ref={newRef}
-            style={styles.input}
-            value={newPassword}
-            onChangeText={(t) => { setNewPassword(t); clearError(); }}
-            placeholder="At least 6 characters"
-            placeholderTextColor={colors.textMuted}
-            secureTextEntry={!showNew}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="next"
-            onSubmitEditing={() => confirmRef.current?.focus()}
-            blurOnSubmit={false}
-            accessibilityLabel="New password"
-          />
-          {eyeButton(showNew, () => setShowNew((v) => !v), 'new password')}
-        </View>
-        {tooShort ? <Text style={styles.fieldHint}>Use at least 6 characters.</Text> : null}
+        <PasswordInput
+          ref={newRef}
+          label="New Password"
+          value={newPassword}
+          onChangeText={(t) => { setNewPassword(t); clearError(); }}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="next"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+          blurOnSubmit={false}
+          accessibilityLabel="New password"
+          requirements={[{ label: 'At least 6 characters', test: (v) => v.length >= 6 }]}
+          style={{ marginBottom: 14 }}
+        />
 
-        <Text style={styles.label}>Confirm New Password</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            ref={confirmRef}
-            style={styles.input}
-            value={confirmPassword}
-            onChangeText={(t) => { setConfirmPassword(t); clearError(); }}
-            placeholder="Re-enter new password"
-            placeholderTextColor={colors.textMuted}
-            secureTextEntry={!showNew}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="done"
-            onSubmitEditing={handleSave}
-            accessibilityLabel="Confirm new password"
-          />
-          {eyeButton(showNew, () => setShowNew((v) => !v), 'new password')}
-        </View>
-        {mismatch ? <Text style={styles.fieldHint}>Passwords don't match yet.</Text> : null}
+        <PasswordInput
+          ref={confirmRef}
+          label="Confirm New Password"
+          value={confirmPassword}
+          onChangeText={(t) => { setConfirmPassword(t); clearError(); }}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="done"
+          onSubmitEditing={handleSave}
+          accessibilityLabel="Confirm new password"
+          confirmOf={newPassword}
+          style={{ marginBottom: 14 }}
+        />
 
-        <TouchableOpacity
-          style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
-          onPress={handleSave}
+        <Button
+          variant="accent"
+          size="lg"
+          block
+          loading={saving}
           disabled={saving}
-          accessibilityRole="button"
+          onPress={handleSave}
           accessibilityLabel="Update password"
-          accessibilityState={{ disabled: saving, busy: saving }}
+          style={{ marginTop: 6 }}
         >
-          {saving ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.saveButtonText}>Update Password</Text>
-          )}
-        </TouchableOpacity>
+          Update Password
+        </Button>
       </ScrollView>
       </KeyboardAvoidingView>
     </ScreenGradientBackground>

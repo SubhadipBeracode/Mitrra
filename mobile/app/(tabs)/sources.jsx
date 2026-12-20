@@ -241,6 +241,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import EmptyState from '../../components/EmptyState';
 import CustomAlert from '../../components/CustomAlert';
 import ScreenGradientBackground from '../../components/ScreenGradientBackground';
+import { Skeleton } from '../../components/ui/skeleton';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -280,24 +281,8 @@ function useReducedMotion() {
 /* ------------------------------------------------------------------ */
 /* Loading skeleton: one shared animated value for all rows            */
 /* ------------------------------------------------------------------ */
-function TopicSkeletons({ color, reduceMotion }) {
-  const opacity = useRef(new Animated.Value(0.08)).current;
-
-  useEffect(() => {
-    if (reduceMotion) {
-      opacity.setValue(0.1);
-      return undefined;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.16, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.08, duration: 700, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [opacity, reduceMotion]);
-
+// ExpoKit shimmer skeletons (shared clock, reduce-motion aware) shaped like topic cards.
+function TopicSkeletons() {
   return (
     <View
       accessible
@@ -306,16 +291,11 @@ function TopicSkeletons({ color, reduceMotion }) {
       importantForAccessibility="yes"
     >
       {[0, 1, 2, 3, 4].map((i) => (
-        <Animated.View
+        <Skeleton
           key={i}
-          style={{
-            height: SKELETON_HEIGHT,
-            marginHorizontal: SCREEN_PADDING,
-            marginVertical: 6,
-            borderRadius: CARD_RADIUS,
-            backgroundColor: color,
-            opacity,
-          }}
+          height={SKELETON_HEIGHT}
+          radius={CARD_RADIUS}
+          style={{ marginHorizontal: SCREEN_PADDING, marginVertical: 6 }}
         />
       ))}
     </View>

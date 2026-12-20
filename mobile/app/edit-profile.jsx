@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { ChevronLeft, Camera } from 'lucide-react-native';
 import { useAppTheme } from '../theme/useAppTheme';
 import { useUserStore } from '../store/useUserStore';
 import ScreenGradientBackground from '../components/ScreenGradientBackground';
+import { Button } from '../components/ui/button';
+import { FloatingInput } from '../components/ui/floating-input';
 
 export default function EditProfile() {
   const router = useRouter();
@@ -94,41 +96,36 @@ export default function EditProfile() {
           </View>
         </TouchableOpacity>
 
-        <Text style={styles.label}>Name</Text>
-        <TextInput
-          style={styles.input}
+        <FloatingInput
+          label="Name"
           value={name}
           onChangeText={(t) => { setName(t); if (errorMsg) setErrorMsg(''); }}
-          placeholder="Your name"
-          placeholderTextColor={colors.textMuted}
           returnKeyType="done"
           onSubmitEditing={handleSave}
           accessibilityLabel="Name"
+          style={{ marginBottom: 16 }}
         />
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={[styles.input, styles.inputDisabled]}
+        <FloatingInput
+          label="Email"
           value={savedEmail}
           editable={false}
-          placeholderTextColor={colors.textMuted}
           accessibilityLabel="Email (cannot be changed here)"
+          style={{ marginBottom: 10, opacity: 0.65 }}
         />
 
-        <TouchableOpacity
-          style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
-          onPress={handleSave}
+        <Button
+          variant="accent"
+          size="lg"
+          block
+          loading={saving}
           disabled={!canSave}
-          accessibilityRole="button"
+          onPress={handleSave}
           accessibilityLabel="Save changes"
-          accessibilityState={{ disabled: !canSave, busy: saving }}
+          style={{ marginTop: 10 }}
         >
-          {saving ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.saveButtonText}>Save Changes</Text>
-          )}
-        </TouchableOpacity>
+          Save Changes
+        </Button>
         {!saving && !isDirty ? <Text style={styles.hintText}>Change your name or photo to save.</Text> : null}
       </ScrollView>
       </KeyboardAvoidingView>

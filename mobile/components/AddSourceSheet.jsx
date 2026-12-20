@@ -369,7 +369,9 @@ const createStyles = (colors, bottomInset) =>
       flex: 1,
       paddingHorizontal: 20,
       paddingTop: space.sm,
-      paddingBottom: space.xl + bottomInset,
+      // + floating tab bar clearance (70px tall + its bottom offset) so the
+      // submit button is never hidden underneath the tab bar in Sources tab.
+      paddingBottom: space.xl + Math.max(bottomInset, 16) + 82,
       gap: space.lg,
     },
     heading: {

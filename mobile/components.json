@@ -1,0 +1,58 @@
+{
+  "$schema": "https://expokit.in/schema.json",
+  "aliases": {
+    "components": "@/components",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "paths": {
+    "components": "components",
+    "lib": "lib",
+    "hooks": "hooks",
+    "app": "app"
+  },
+  "installed": {
+    "kit": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "button": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "floating-input": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "password-input": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "time-picker": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "tabs": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "grain": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    },
+    "skeleton": {
+      "version": "0.6.0",
+      "kitVersion": 6
+    }
+  },
+  "files": {
+    "lib/kit.tsx": "39c42ff0b7039fe9aba81f9bf230df81f26a9ec2eb2287337625adc71561a334",
+    "components/ui/button.tsx": "4204f7b3170647799564eb508fa218156b15d7451309b261658577754d38e7cd",
+    "components/ui/floating-input.tsx": "f69ca11c65bdefa09f2e5ecb8bbdf12551da41a42d093f898ee053f6c9b4bec3",
+    "components/ui/password-input.tsx": "4193c9212f2471ee6324486c434273bc617b9e8e158e1de89f2821bfe065f238",
+    "components/ui/time-picker.tsx": "1957324f69a6205238b9e630d0b6687f4ae8f9df7bcb9bd0c8fc4ac87068a29e",
+    "components/ui/tabs.tsx": "4198936032b5274ee5025fd73c316267518c51f7c2d3c97b99f72238628e26df",
+    "components/ui/grain.tsx": "ffae0d371f9e1e695f479e6a652f3a8d4cd71565c4f3923fbfe0c06cf9fbffef",
+    "components/ui/skeleton.tsx": "a6b5ef43ab79bde7fcf1f3ba3c447c9c5e94de068dd2481589ddaa96eaf83bf5"
+  }
+}
